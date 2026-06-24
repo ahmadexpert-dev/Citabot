@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>CitaBot Control Panel</title>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-dark: #4338ca;
+      --bg: #eef0fb;
+      --card: #ffffff;
+      --border: #dcdfe9;
+      --text: #1f2333;
+      --muted: #6b7280;
+      --running: #b8860b;
+      --completed: #1a7f37;
+      --failed: #c0392b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 48px 16px 64px;
+      color: var(--text);
+      background: linear-gradient(180deg, var(--bg) 0%, #f7f8fc 320px);
+      min-height: 100vh;
+    }
+
+    .header { margin-bottom: 28px; }
+    h1 {
+      font-size: 26px;
+      margin: 0 0 6px;
+      background: linear-gradient(90deg, var(--primary), #7c3aed);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .header p { margin: 0; color: var(--muted); font-size: 14px; }
+
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: 0 4px 24px rgba(31, 35, 51, 0.08);
+      border: 1px solid var(--border);
+    }
+
+    form { display: grid; gap: 18px; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    label { font-size: 13px; font-weight: 600; color: #374151; }
+
+    input, select {
+      padding: 10px 12px;
+      font-size: 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      background: #fafafe;
+      color: var(--text);
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+    input:hover, select:hover { border-color: #b9bdd6; }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+    input:invalid:not(:placeholder-shown):not(:focus),
+    select:invalid:not(:focus) { border-color: var(--failed); }
+    select:disabled, input:disabled { background: #f1f2f6; color: var(--muted); cursor: not-allowed; }
+
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    button {
+      margin-top: 6px;
+      padding: 12px 22px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+      background: linear-gradient(90deg, var(--primary), #7c3aed);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      width: fit-content;
+      box-shadow: 0 2px 10px rgba(79, 70, 229, 0.35);
+      transition: transform 0.1s, box-shadow 0.15s, opacity 0.15s;
+    }
+    button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(79, 70, 229, 0.45); }
+    button:active:not(:disabled) { transform: translateY(0); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
+
+    #status {
+      margin-top: 20px;
+      font-weight: 600;
+      font-size: 14px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      display: none;
+    }
+    #status:not(:empty) { display: block; background: #eef0fb; color: var(--text); }
+    #status.running { color: var(--running); background: #fdf6e3; }
+    #status.completed { color: var(--completed); background: #e9f7ee; }
+    #status.failed { color: var(--failed); background: #fbeae8; }
+
+    #logs {
+      margin-top: 12px;
+      background: #161821;
+      color: #9ef5b4;
+      font-family: 'SF Mono', Consolas, monospace;
+      font-size: 13px;
+      padding: 14px;
+      height: 240px;
+      overflow-y: auto;
+      border-radius: 10px;
+      white-space: pre-wrap;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+    }
+    #logs:empty { display: none; }
+    #result {
+      margin-top: 12px;
+      font-family: 'SF Mono', Consolas, monospace;
+      font-size: 13px;
+      white-space: pre-wrap;
+      background: #f6f7fb;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    #result:empty { display: none; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>CitaBot Control Panel</h1>
+    <p>Fill in the applicant details below to start a booking session.</p>
+  </div>
+
+  <div class="card">
+    <form id="applicantForm">
+      <div class="field">
+        <label for="full_name">Full name</label>
+        <input id="full_name" name="full_name" type="text" required />
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" required />
+        </div>
+        <div class="field">
+          <label for="phone">Phone</label>
+          <input id="phone" name="phone" type="tel" placeholder="+34600000000" required />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="nie_number">NIE number</label>
+        <input id="nie_number" name="nie_number" type="text" placeholder="X1234567Z"
+               pattern="^[XYZxyz][0-9]{7}[A-Za-z]$" title="Format: one letter (X/Y/Z), 7 digits, one letter" required />
+      </div>
+
+      <div class="field">
+        <label for="province">Province</label>
+        <select id="province" name="province" required>
+          <option value="" disabled selected>Select province...</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="procedure">Appointment type</label>
+        <select id="procedure" name="procedure" required disabled>
+          <option value="" disabled selected>Select province first...</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="office">Office</label>
+        <select id="office" name="office" required disabled>
+          <option value="" disabled selected>Select appointment type first...</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="preferred_date">Preferred date</label>
+        <input id="preferred_date" name="preferred_date" type="date" required />
+      </div>
+
+      <button id="runBtn" type="submit">Run Booking</button>
+    </form>
+
+    <div id="status"></div>
+    <div id="logs"></div>
+    <div id="result"></div>
+  </div>
+
+  <script>
+    const provinceSelect = document.getElementById('province');
+    const procedureSelect = document.getElementById('procedure');
+    const officeSelect = document.getElementById('office');
+    let provincesOffices = {};
+
+    function resetSelect(select, placeholderText) {
+      select.innerHTML = '';
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.disabled = true;
+      placeholder.selected = true;
+      placeholder.textContent = placeholderText;
+      select.appendChild(placeholder);
+    }
+
+    function fillSelect(select, values) {
+      for (const v of values) {
+        const opt = document.createElement('option');
+        opt.value = v;
+        opt.textContent = v;
+        select.appendChild(opt);
+      }
+    }
+
+    async function loadProvincesOffices() {
+      const resp = await fetch('/static/provinces_offices.json');
+      provincesOffices = await resp.json();
+      fillSelect(provinceSelect, Object.keys(provincesOffices).sort((a, b) => a.localeCompare(b, 'es')));
+    }
+    loadProvincesOffices();
+
+    provinceSelect.addEventListener('change', () => {
+      resetSelect(procedureSelect, 'Select appointment type...');
+      resetSelect(officeSelect, 'Select appointment type first...');
+      officeSelect.disabled = true;
+
+      const procedures = provincesOffices[provinceSelect.value] || {};
+      fillSelect(procedureSelect, Object.keys(procedures).sort((a, b) => a.localeCompare(b, 'es')));
+      procedureSelect.disabled = false;
+    });
+
+    procedureSelect.addEventListener('change', () => {
+      resetSelect(officeSelect, 'Select office...');
+
+      const procedures = provincesOffices[provinceSelect.value] || {};
+      fillSelect(officeSelect, procedures[procedureSelect.value] || []);
+      officeSelect.disabled = false;
+    });
+
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('preferred_date').min = today;
+
+    const form = document.getElementById('applicantForm');
+    const runBtn = document.getElementById('runBtn');
+    const statusEl = document.getElementById('status');
+    const logsEl = document.getElementById('logs');
+    const resultEl = document.getElementById('result');
+    let pollHandle = null;
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const applicant = {
+        full_name: document.getElementById('full_name').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        phone: document.getElementById('phone').value.trim(),
+        nie_number: document.getElementById('nie_number').value.trim().toUpperCase(),
+        province: provinceSelect.value,
+        procedure: procedureSelect.value,
+        office: officeSelect.value,
+        preferred_date: document.getElementById('preferred_date').value,
+      };
+
+      runBtn.disabled = true;
+      statusEl.textContent = 'Starting...';
+      statusEl.className = '';
+      logsEl.textContent = '';
+      resultEl.textContent = '';
+
+      const resp = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ applicant }),
+      });
+      const { job_id } = await resp.json();
+
+      if (pollHandle) clearInterval(pollHandle);
+      pollHandle = setInterval(() => poll(job_id), 1000);
+    });
+
+    async function poll(jobId) {
+      const resp = await fetch(`/api/bookings/${jobId}`);
+      const job = await resp.json();
+
+      statusEl.textContent = `Status: ${job.status}`;
+      statusEl.className = job.status;
+      logsEl.textContent = (job.logs || []).join('\n');
+      logsEl.scrollTop = logsEl.scrollHeight;
+
+      if (job.status === 'completed' || job.status === 'failed') {
+        clearInterval(pollHandle);
+        runBtn.disabled = false;
+        resultEl.textContent = job.status === 'completed'
+          ? 'Result: ' + JSON.stringify(job.result, null, 2)
+          : 'Error: ' + job.error;
+      }
+    }
+  </script>
+</body>
+</html>

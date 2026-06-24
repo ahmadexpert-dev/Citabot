@@ -1,0 +1,32 @@
+{
+  "target_url": "https://your-site.example.com/book",
+  "steps": [
+    { "type": "fill", "selector": "#full_name", "value_from": "full_name" },
+    { "type": "fill", "selector": "#email", "value_from": "email" },
+    { "type": "fill", "selector": "#phone", "value_from": "phone" },
+    { "type": "fill", "selector": "#nie_number", "value_from": "nie_number" },
+    { "type": "select_option", "selector": "#province", "value_from": "province" },
+    { "type": "select_option", "selector": "#procedure", "value_from": "procedure" },
+    { "type": "select_option", "selector": "#office", "value_from": "office" },
+    { "type": "fill", "selector": "#preferred_date", "value_from": "preferred_date" },
+
+    { "type": "check", "selector": "#consent_checkbox", "requires_consent": true },
+
+    {
+      "type": "solve_image_captcha",
+      "image_selector": "#captcha_image",
+      "input_selector": "#captcha_input",
+      "submit_selector": "#captcha_submit"
+    },
+
+    { "type": "wait_for_selector", "selector": "#otp_input" },
+    {
+      "type": "enter_otp",
+      "phone_from": "phone",
+      "input_selector": "#otp_input",
+      "submit_selector": "#otp_submit"
+    },
+
+    { "type": "wait_for_selector", "selector": "#confirmation" }
+  ]
+}
